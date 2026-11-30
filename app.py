@@ -10,15 +10,12 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# タイトルと更新ボタンを横並びに配置
-col_title, col_refresh = st.columns([4, 1])
-with col_title:
-    st.title("🎵 Shazam 日時別データ分析")
 with col_refresh:
     st.write("")  # 縦位置の調整用スペーサー
     if st.button("🔄 データを最新に更新", use_container_width=True):
         st.cache_data.clear()
         st.rerun()
+
 
 # 2. GoogleスプレッドシートからExcel形式（.xlsx）でデータを自動取得
 SHEET_URL = "https://docs.google.com/spreadsheets/d/1BO-Y5NS12H8ydqcWcICy6VH6iQrF6UqmdLxAL1e2Sn4/export?format=xlsx"
