@@ -80,10 +80,10 @@ try:
                 min_date = track_df['datetime'].min()
 
                 if period_option == "直近7日間":
-                    start_dt = max_date - datetime(days=7)
+                    start_dt = max_date - timedelta(days=7)
                     filtered_df = track_df[track_df['datetime'] >= start_dt]
                 elif period_option == "直近30日間":
-                    start_dt = max_date - datetime(days=30)
+                    start_dt = max_date - timedelta(days=30)
                     filtered_df = track_df[track_df['datetime'] >= start_dt]
                 elif period_option == "カスタム指定":
                     with col_custom:
