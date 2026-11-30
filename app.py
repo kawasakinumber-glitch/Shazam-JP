@@ -10,12 +10,12 @@ st.set_page_config(page_title="Shazam 集計ツール", layout="wide")
 # ★ 参照したいスプレッドシートをここに追加・編集
 # ==========================================
 SPREADSHEETS = {
-    "メインシート": "1BO-Y5NS12H8ydqcWcICy6VH6iQrF6UqmdLxAL1e2Sn4",
-    "サブシート2": "1YzTO94UftWJuJtNsv5ea5-WDGw_3clp3mI5tZHkBbW4",
+    "TOBE": "1BO-Y5NS12H8ydqcWcICy6VH6iQrF6UqmdLxAL1e2Sn4",
+    "TOBEfamily以外": "1YzTO94UftWJuJtNsv5ea5-WDGw_3clp3mI5tZHkBbW4",
 }
 
 # タイトルと更新ボタンを横並びに配置
-col_title, col_refresh = st.columns(2)
+col_title, col_refresh = st.columns((4, 1))
 with col_title:
     st.title("🎵 Shazam 日時別データ分析")
 with col_refresh:
@@ -24,7 +24,7 @@ with col_refresh:
         st.cache_data.clear()
         st.rerun()
 
-# タブ名（アーティスト一覧）のみを取得する関数（シートURLを引数で受け取る）
+# タブ名（アーティスト一覧）のみを取得する関数
 @st.cache_data(ttl=300)
 def get_sheet_names(export_url):
     xls = pd.ExcelFile(export_url)
@@ -35,7 +35,9 @@ def get_sheet_names(export_url):
 def load_single_sheet(export_url, sheet_name):
     df = pd.read_excel(export_url, sheet_name=sheet_name)
     if not df.empty:
-        df.rename(columns={df.columns: 'datetime'}, inplace=True)
+        # 1列目の列名を取得して 'datetime' に変更
+        first_col = next(iter(df.columns))
+        df = df.rename(columns={first_col: 'datetime'})
         df['datetime'] = pd.to_datetime(df['datetime'], errors='coerce')
         df = df.dropna(subset=['datetime'])
     return df
@@ -70,8 +72,8 @@ try:
         # 選択されたアーティスト（タブ）のデータのみをロード
         df = load_single_sheet(sheet_export_url, selected_artist)
 
-        # 2列目以降のヘッダー（曲名）の一覧を取得
-        track_list = list(df.columns[1:]) if not df.empty else []
+        # 2列目以降のヘッダー（曲名）の一覧を取得（'datetime' 以外の列を抽出）
+        track_list = [col for col in df.columns if col != 'datetime'] if not df.empty else []
 
         if track_list:
             with col_select3:
@@ -85,7 +87,7 @@ try:
             if not track_df.empty:
                 # 4. 期間の絞り込みフィルター
                 st.markdown("---")
-                col_period, col_custom = st.columns()
+                col_period, col_custom = st.columns((3, 2))
                 
                 with col_period:
                     period_option = st.radio(
