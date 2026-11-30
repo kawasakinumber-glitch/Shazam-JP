@@ -15,7 +15,7 @@ SPREADSHEETS = {
 }
 
 # タイトルと更新ボタンを横並びに配置
-col_title, col_refresh = st.columns()
+col_title, col_refresh = st.columns(2)
 with col_title:
     st.title("🎵 Shazam 日時別データ分析")
 with col_refresh:
