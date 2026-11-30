@@ -61,26 +61,68 @@ try:
                 selected_track = st.selectbox("曲名を選択してください：", track_list)
 
             # 4. 選択された曲のデータを抽出して並び替え
-            filtered_df = df[['datetime', selected_track]].dropna().sort_values('datetime')
-            filtered_df = filtered_df.rename(columns={selected_track: 'shazams'})
+            track_df = df[['datetime', selected_track]].dropna().sort_values('datetime')
+            track_df = track_df.rename(columns={selected_track: 'shazams'})
 
-            if not filtered_df.empty:
-                # 5. レイアウト（左右2カラムに分割）
-                col1, col2 = st.columns(2)
+            if not track_df.empty:
+                # 5. 期間の絞り込みフィルター
+                st.markdown("---")
+                col_period, col_custom = st.columns([2, 3])
+                
+                with col_period:
+                    period_option = st.radio(
+                        "表示期間：",
+                        ["全期間", "直近7日間", "直近30日間", "カスタム指定"],
+                        horizontal=True
+                    )
 
-                with col1:
-                    st.subheader("📈 Shazam数の推移")
-                    fig = px.line(filtered_df, x='datetime', y='shazams', 
-                                  labels={'datetime': '日時', 'shazams': 'Shazam数'},
-                                  markers=True)
-                    fig.update_traces(hovertemplate='日時: %{x|%Y-%m-%d %H:%M}<br>Shazam数: %{y}')
-                    st.plotly_chart(fig, use_container_width=True)
+                max_date = track_df['datetime'].max()
+                min_date = track_df['datetime'].min()
 
-                with col2:
-                    st.subheader("📊 データ一覧")
-                    display_df = filtered_df.copy()
-                    display_df['datetime'] = display_df['datetime'].dt.strftime('%Y-%m-%d %H:%M')
-                    st.dataframe(display_df, height=400, use_container_width=True)
+                if period_option == "直近7日間":
+                    start_dt = max_date - timedelta(days=7)
+                    filtered_df = track_df[track_df['datetime'] >= start_dt]
+                elif period_option == "直近30日間":
+                    start_dt = max_date - timedelta(days=30)
+                    filtered_df = track_df[track_df['datetime'] >= start_dt]
+                elif period_option == "カスタム指定":
+                    with col_custom:
+                        date_range = st.date_input(
+                            "開始日 〜 終了日を選択：",
+                            value=(min_date.date(), max_date.date()),
+                            min_value=min_date.date(),
+                            max_value=max_date.date()
+                        )
+                    if len(date_range) == 2:
+                        start_d, end_d = date_range
+                        filtered_df = track_df[
+                            (track_df['datetime'].dt.date >= start_d) &
+                            (track_df['datetime'].dt.date <= end_d)
+                        ]
+                    else:
+                        filtered_df = track_df
+                else:
+                    filtered_df = track_df
+
+                # 6. レイアウト（左右2カラムに分割）
+                if not filtered_df.empty:
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        st.subheader("📈 Shazam数の推移")
+                        fig = px.line(filtered_df, x='datetime', y='shazams', 
+                                      labels={'datetime': '日時', 'shazams': 'Shazam数'},
+                                      markers=True)
+                        fig.update_traces(hovertemplate='日時: %{x|%Y-%m-%d %H:%M}<br>Shazam数: %{y}')
+                        st.plotly_chart(fig, use_container_width=True)
+
+                    with col2:
+                        st.subheader("📊 データ一覧")
+                        display_df = filtered_df.copy()
+                        display_df['datetime'] = display_df['datetime'].dt.strftime('%Y-%m-%d %H:%M')
+                        st.dataframe(display_df, height=400, use_container_width=True)
+                else:
+                    st.info("指定された期間内にデータがありません。")
             else:
                 st.warning("選択された曲のデータが見つかりませんでした。")
         else:
