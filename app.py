@@ -10,17 +10,27 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+# タイトルと更新ボタンを横並びに配置
+col_title, col_refresh = st.columns([4, 1])
+with col_title:
+    st.title("🎵 Shazam 日時別データ分析")
+with col_refresh:
+    st.write("")  # 縦位置の調整用スペーサー
+    if st.button("🔄 データを最新に更新", use_container_width=True):
+        st.cache_data.clear()
+        st.rerun()
+
 # 2. GoogleスプレッドシートからExcel形式（.xlsx）でデータを自動取得
 SHEET_URL = "https://docs.google.com/spreadsheets/d/1BO-Y5NS12H8ydqcWcICy6VH6iQrF6UqmdLxAL1e2Sn4/export?format=xlsx"
 
 # タブ名（アーティスト一覧）のみを取得する関数
-@st.cache_data(ttl=60)
+@st.cache_data(ttl=300)
 def get_sheet_names():
     xls = pd.ExcelFile(SHEET_URL)
     return xls.sheet_names
 
 # 選択されたアーティスト（1タブ）のデータのみを読み込む関数
-@st.cache_data(ttl=60)
+@st.cache_data(ttl=300)
 def load_single_sheet(sheet_name):
     df = pd.read_excel(SHEET_URL, sheet_name=sheet_name)
     if not df.empty:
