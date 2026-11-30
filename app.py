@@ -50,8 +50,8 @@ try:
 
     # 選択されたスプレッドシートのIDとURLを生成
     sheet_id = SPREADSHEETS[selected_sheet_label]
-    sheet_view_url = f"https://google.com{sheet_id}"
-    sheet_export_url = f"https://google.com{sheet_id}/export?format=xlsx"
+    sheet_view_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}"
+    sheet_export_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=xlsx"
 
     # 選択中のスプレッドシートへのリンクを表示
     st.markdown(
