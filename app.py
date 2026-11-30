@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+from datetime import timedelta
 
 # 1. ページの設定
 st.set_page_config(page_title="Shazam 集計ツール", layout="wide")
