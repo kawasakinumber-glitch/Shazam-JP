@@ -13,28 +13,25 @@ st.markdown(
 # 2. GoogleスプレッドシートからExcel形式（.xlsx）でデータを自動取得
 SHEET_URL = "https://docs.google.com/spreadsheets/d/1BO-Y5NS12H8ydqcWcICy6VH6iQrF6UqmdLxAL1e2Sn4/export?format=xlsx"
 
-@st.cache_data(ttl=0)
-def load_all_sheets():
-    # Excelファイルを読み込み、全タブのデータを {タブ名: DataFrame} の辞書形式で一括キャッシュする
+# タブ名（アーティスト一覧）のみを取得する関数
+@st.cache_data(ttl=60)
+def get_sheet_names():
     xls = pd.ExcelFile(SHEET_URL)
-    all_sheets = {}
-    for sheet_name in xls.sheet_names:
-        df = pd.read_excel(xls, sheet_name=sheet_name)
-        
-        # 1列目（日付）の列名を 'datetime' に変更し、日付型に変換
-        if not df.empty:
-            df.rename(columns={df.columns[0]: 'datetime'}, inplace=True)
-            df['datetime'] = pd.to_datetime(df['datetime'], errors='coerce')
-            df = df.dropna(subset=['datetime'])
-            all_sheets[sheet_name] = df
-            
-    return all_sheets
+    return xls.sheet_names
+
+# 選択されたアーティスト（1タブ）のデータのみを読み込む関数
+@st.cache_data(ttl=60)
+def load_single_sheet(sheet_name):
+    df = pd.read_excel(SHEET_URL, sheet_name=sheet_name)
+    if not df.empty:
+        df.rename(columns={df.columns[0]: 'datetime'}, inplace=True)
+        df['datetime'] = pd.to_datetime(df['datetime'], errors='coerce')
+        df = df.dropna(subset=['datetime'])
+    return df
 
 try:
-    # 全シートのデータを辞書として取得
-    sheets_dict = load_all_sheets()
-    # 辞書のキー（タブ名）の一覧をアーティスト名として取得
-    artist_list = list(sheets_dict.keys())
+    # タブ名の一覧だけを取得
+    artist_list = get_sheet_names()
 
     if artist_list:
         # 3. 2段階のセレクトボックスを配置
@@ -44,11 +41,11 @@ try:
             # 1段階目：アーティスト（タブ名）を選択
             selected_artist = st.selectbox("アーティストを選択してください：", artist_list)
             
-        # 選択されたアーティスト（タブ）のデータを取得
-        df = sheets_dict[selected_artist]
+        # 選択されたアーティスト（タブ）のデータのみをロード
+        df = load_single_sheet(selected_artist)
 
         # 2列目以降のヘッダー（曲名）の一覧を取得
-        track_list = list(df.columns[1:])
+        track_list = list(df.columns[1:]) if not df.empty else []
 
         if track_list:
             with col_select2:
