@@ -11,10 +11,8 @@ st.set_page_config(page_title="Shazam 集計ツール", layout="wide")
 # ==========================================
 SPREADSHEETS = {
     "TOBE": "1BO-Y5NS12H8ydqcWcICy6VH6iQrF6UqmdLxAL1e2Sn4",
+    "TOBEfamily以外": "1YzTO94UftWJuJtNsv5ea5-WDGw_3clp3mI5tZHkBbW4",
 }
-
-# ★ お知らせを管理するタブ名（別ファイルにする場合はURLを直接指定）
-NOTICE_SHEET_NAME = "お知らせ"
 
 # タイトルと更新ボタンを横並びに配置
 col_title, col_refresh = st.columns((4, 1))
@@ -31,15 +29,6 @@ with col_refresh:
 def get_sheet_names(export_url):
     xls = pd.ExcelFile(export_url)
     return xls.sheet_names
-
-# ★ お知らせデータを読み込む関数
-@st.cache_data(ttl=300)
-def load_notices(export_url, sheet_name):
-    try:
-        df = pd.read_excel(export_url, sheet_name=sheet_name)
-        return df.dropna(how='all')  # 空行を除外
-    except Exception:
-        return pd.DataFrame()  # タブが存在しない場合は空を返す
 
 # 選択されたアーティスト（1タブ）のデータのみを読み込む関数
 @st.cache_data(ttl=300)
@@ -66,35 +55,14 @@ try:
     sheet_view_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}"
     sheet_export_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=xlsx"
 
-    # ★ お知らせ欄の表示
-    notice_df = load_notices(sheet_export_url, NOTICE_SHEET_NAME)
-    if not notice_df.empty:
-        with st.expander("📢 お知らせ", expanded=True):
-            for _, row in notice_df.iterrows():
-                # 1列目（日付）と2列目（内容）を取得
-                date_val = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ""
-                # 日付がdatetime型で読み込まれた場合に整形
-                if isinstance(row.iloc[0], pd.Timestamp):
-                    date_val = row.iloc[0].strftime('%Y-%m-%d')
-                content_val = str(row.iloc[1]) if len(row) > 1 and pd.notna(row.iloc[1]) else ""
-                
-                if date_val:
-                    st.markdown(f"**{date_val}** ： {content_val}")
-                else:
-                    st.markdown(f"{content_val}")
-
     # 選択中のスプレッドシートへのリンクを表示
     st.markdown(
-        '<a href="https://docs.google.com/forms/d/1wqwdZ0B4eqG_qNqUpBriP6vnvzBFAHvLHhtSlg6WTK0" target="_blank" style="font-size: 16px; color: #0066cc;">Shazam回数データ情報提供フォームを開く</a>', 
+        f'<a href="{sheet_view_url}" target="_blank" style="font-size: 16px; color: #0066cc;">📄 「{selected_sheet_label}」を開く (🔗共有×)</a>', 
         unsafe_allow_html=True
     )
 
-    st.caption('このサイトはTOBE公式およびShazam公式とは関係ありません。いちファンが収集したデータ一覧です。')
-
     # 選択されたスプレッドシートからタブ名の一覧を取得
-    all_sheets = get_sheet_names(sheet_export_url)
-    # ★ 「お知らせ」タブをアーティスト一覧から除外
-    artist_list = [s for s in all_sheets if s != NOTICE_SHEET_NAME]
+    artist_list = get_sheet_names(sheet_export_url)
 
     if artist_list:
         with col_select2:
